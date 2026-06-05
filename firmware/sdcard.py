@@ -3,6 +3,14 @@ SD Card Buffering
 
 Stores readings to SD card when WiFi/MQTT unavailable.
 Automatically flushes to backend on reconnection.
+
+ESP32 Firmware - NOT YET TESTED ON HARDWARE
+
+This is the planned firmware design. 
+Once hardware is assembled, this will be:
+- Flashed to real ESP32
+- Tested against actual sensors
+- Debugged and optimized
 """
 
 import ujson
