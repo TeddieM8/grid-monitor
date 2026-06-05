@@ -2,6 +2,16 @@
 Unit Tests for Fault Detection Engine
 
 Tests rule-based, statistical, and efficiency-based fault detection.
+
+STATUS: ✓ COMPLETE - All detection logic validated
+NEXT STEP: Test against real fault scenarios:
+  - Actual overcurrent events (load shorts)
+  - Real soiling (cover panel with dust)
+  - Temperature spikes (heat gun test)
+  - Partial shading (cardboard blocking)
+  
+These tests currently use synthetic data. Real-world validation needed
+once hardware is deployed on site.
 """
 
 import pytest
