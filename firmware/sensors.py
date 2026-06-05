@@ -5,6 +5,14 @@ Reads from:
 - INA219 (voltage & current via I²C)
 - DS18B20 (temperature via 1-Wire)
 - DS3231 RTC (timestamp via I²C)
+
+ESP32 Firmware - NOT YET TESTED ON HARDWARE
+
+This is the planned firmware design. 
+Once hardware is assembled, this will be:
+- Flashed to real ESP32
+- Tested against actual sensors
+- Debugged and optimized
 """
 
 from machine import I2C, Pin
