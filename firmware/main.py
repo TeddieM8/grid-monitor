@@ -3,6 +3,14 @@ Grid Monitor ESP32 Firmware
 MicroPython entry point
 
 Reads sensors, publishes to MQTT, buffers to SD card, displays on OLED.
+
+ESP32 Firmware - NOT YET TESTED ON HARDWARE
+
+This is the planned firmware design. 
+Once hardware is assembled, this will be:
+- Flashed to real ESP32
+- Tested against actual sensors
+- Debugged and optimized
 """
 
 import time
