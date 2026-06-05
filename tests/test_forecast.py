@@ -3,10 +3,6 @@ Unit Tests for Forecasting Models
 
 Tests persistence, linear regression, and ensemble forecasting.
 
-Unit Tests for Forecasting Models
-
-Tests persistence, linear regression, and ensemble forecasting.
-
 STATUS: ✓ COMPLETE - Models train and predict without errors
 NEXT STEP: Train on real 30+ days of sensor data for production accuracy
 NOTE: Currently tests with synthetic data. MAPE will improve significantly 
