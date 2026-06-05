@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grid Monitor</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#1b1b1b; --panel:#262626; --panel2:#202020; --border:#383838;
+    --txt:#e2e2e2; --muted:#9a9a9a; --faint:#6f6f6f;
+    --green:#8bc34a; --amber:#f4b740; --red:#ef5350;
+    --v:#42a5f5; --i:#8bc34a; --t:#f4b740;
+    --font:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:var(--bg);color:var(--txt);font-family:var(--font);font-size:13px;
+       display:flex;flex-direction:column;height:100vh;overflow:hidden}
+  .num{font-variant-numeric:tabular-nums}
+
+  header{display:flex;align-items:center;justify-content:space-between;
+         background:var(--panel2);border-bottom:1px solid var(--border);
+         padding:11px 18px;flex:0 0 auto}
+  header .title{font-size:15px;font-weight:600;letter-spacing:.2px}
+  header .title b{color:var(--muted);font-weight:400}
+  header .clock{color:var(--muted);font-size:12px}
+
+  main{flex:1 1 auto;display:grid;grid-template-columns:360px 1fr;gap:10px;
+       padding:10px;min-height:0}
+  @media (max-width:880px){main{grid-template-columns:1fr;overflow-y:auto}}
+
+  .col{display:flex;flex-direction:column;gap:10px;min-height:0}
+  .panel{background:var(--panel);border:1px solid var(--border);border-radius:2px}
+  .panel-head{padding:8px 12px;border-bottom:1px solid var(--border);
+              font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}
+
+  /* --- gauges --- */
+  .gauges{display:flex;flex-direction:column}
+  .gauge-cell{display:flex;align-items:center;gap:14px;padding:12px 14px;
+              border-bottom:1px solid var(--border);border-left:3px solid var(--faint)}
+  .gauge-cell:last-child{border-bottom:none}
+  .gauge-cell[data-sig="voltage"]{border-left-color:var(--v)}
+  .gauge-cell[data-sig="current"]{border-left-color:var(--i)}
+  .gauge-cell[data-sig="temperature"]{border-left-color:var(--t)}
+  .gauge{width:86px;height:86px;flex:0 0 auto}
+  .gauge .track{fill:none;stroke:#333;stroke-width:9}
+  .gauge .arc{fill:none;stroke:var(--green);stroke-width:9;stroke-linecap:round;
+              transition:stroke-dashoffset .5s ease,stroke .3s}
+  .gauge text{fill:var(--txt)}
+  .g-info{flex:1}
+  .g-name{font-size:13px;color:var(--txt);margin-bottom:3px}
+  .g-state{font-size:12px;color:var(--green)}
+  .g-state.amber{color:var(--amber)} .g-state.red{color:var(--red)}
+
+  /* --- alerts --- */
+  .alerts{flex:1 1 auto;overflow-y:auto;min-height:0}
+  .alert-row{display:grid;grid-template-columns:1fr auto;gap:4px 10px;
+             padding:8px 12px;border-bottom:1px solid var(--border);
+             border-left:3px solid var(--red)}
+  .alert-row.warn{border-left-color:var(--amber)}
+  .alert-row .kind{font-weight:600;color:var(--red);font-size:12px}
+  .alert-row.warn .kind{color:var(--amber)}
+  .alert-row .time{color:var(--faint);font-size:11px;text-align:right}
+  .alert-row .msg{grid-column:1/-1;color:var(--muted);font-size:12px}
+  .empty{padding:14px 12px;color:var(--faint);font-size:12px}
+
+  /* --- charts --- */
+  .charts{display:grid;grid-template-rows:1fr 1fr 1fr;gap:10px;min-height:0}
+  .chart-panel{background:var(--panel);border:1px solid var(--border);border-radius:2px;
+               border-left:3px solid var(--faint);display:flex;flex-direction:column;min-height:0}
+  .chart-panel[data-sig="voltage"]{border-left-color:var(--v)}
+  .chart-panel[data-sig="current"]{border-left-color:var(--i)}
+  .chart-panel[data-sig="temperature"]{border-left-color:var(--t)}
+  .chart-head{display:flex;align-items:baseline;justify-content:space-between;
+              padding:7px 12px;border-bottom:1px solid var(--border)}
+  .chart-head .lbl{font-size:12px;color:var(--muted)}
+  .chart-head .now{font-size:18px;font-weight:600}
+  .chart-body{flex:1 1 auto;min-height:0;padding:6px 8px}
+
+  footer{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;
+         background:var(--panel2);border-top:1px solid var(--border);
+         padding:7px 18px;font-size:12px;color:var(--muted)}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;
+       background:var(--green);margin-right:7px;vertical-align:middle}
+  .dot.bad{background:var(--red)}
+  #demo-badge{color:var(--amber)}
+</style>
+</head>
+<body>
+  <header>
+    <div class="title">Grid Monitor <b>/ Substation Bay 1</b></div>
+    <div class="clock" id="clock">—</div>
+  </header>
+
+  <main>
+    <div class="col">
+      <div class="panel">
+        <div class="panel-head">Live readings</div>
+        <div class="gauges">
+          <div class="gauge-cell" data-sig="voltage">
+            <svg class="gauge" viewBox="0 0 100 100">
+              <circle class="track" cx="50" cy="50" r="40"/>
+              <circle class="arc" id="arc-voltage" cx="50" cy="50" r="40" transform="rotate(-90 50 50)"/>
+              <text class="num" id="val-voltage" x="50" y="50" text-anchor="middle" dominant-baseline="central" font-size="19" font-weight="600">—</text>
+              <text id="unit-voltage" x="50" y="68" text-anchor="middle" dominant-baseline="central" font-size="10" fill="#9a9a9a">V</text>
+            </svg>
+            <div class="g-info">
+              <div class="g-name">Bus voltage</div>
+              <div class="g-state" id="state-voltage">—</div>
+            </div>
+          </div>
+          <div class="gauge-cell" data-sig="current">
+            <svg class="gauge" viewBox="0 0 100 100">
+              <circle class="track" cx="50" cy="50" r="40"/>
+              <circle class="arc" id="arc-current" cx="50" cy="50" r="40" transform="rotate(-90 50 50)"/>
+              <text class="num" id="val-current" x="50" y="50" text-anchor="middle" dominant-baseline="central" font-size="19" font-weight="600">—</text>
+              <text id="unit-current" x="50" y="68" text-anchor="middle" dominant-baseline="central" font-size="10" fill="#9a9a9a">A</text>
+            </svg>
+            <div class="g-info">
+              <div class="g-name">Line current</div>
+              <div class="g-state" id="state-current">—</div>
+            </div>
+          </div>
+          <div class="gauge-cell" data-sig="temperature">
+            <svg class="gauge" viewBox="0 0 100 100">
+              <circle class="track" cx="50" cy="50" r="40"/>
+              <circle class="arc" id="arc-temperature" cx="50" cy="50" r="40" transform="rotate(-90 50 50)"/>
+              <text class="num" id="val-temperature" x="50" y="50" text-anchor="middle" dominant-baseline="central" font-size="19" font-weight="600">—</text>
+              <text id="unit-temperature" x="50" y="68" text-anchor="middle" dominant-baseline="central" font-size="10" fill="#9a9a9a">°C</text>
+            </svg>
+            <div class="g-info">
+              <div class="g-name">Conductor temp</div>
+              <div class="g-state" id="state-temperature">—</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" style="flex:1 1 auto;display:flex;flex-direction:column;min-height:120px">
+        <div class="panel-head">Active alerts</div>
+        <div class="alerts" id="alerts"><div class="empty">No alerts logged.</div></div>
+      </div>
+    </div>
+
+    <div class="charts">
+      <div class="chart-panel" data-sig="voltage">
+        <div class="chart-head"><span class="lbl">Bus voltage</span><span class="now num" id="now-voltage">— V</span></div>
+        <div class="chart-body"><canvas id="chart-voltage"></canvas></div>
+      </div>
+      <div class="chart-panel" data-sig="current">
+        <div class="chart-head"><span class="lbl">Line current</span><span class="now num" id="now-current">— A</span></div>
+        <div class="chart-body"><canvas id="chart-current"></canvas></div>
+      </div>
+      <div class="chart-panel" data-sig="temperature">
+        <div class="chart-head"><span class="lbl">Conductor temperature</span><span class="now num" id="now-temperature">— °C</span></div>
+        <div class="chart-body"><canvas id="chart-temperature"></canvas></div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div><span class="dot" id="dot"></span><span id="conn">connecting…</span></div>
+    <div id="demo-badge" style="display:none">Demo data — backend not connected</div>
+    <div><span id="last-update">—</span> &nbsp;·&nbsp; <span id="count">0</span> samples</div>
+  </footer>
+
+<script>
+// Thresholds mirror config.py
+const TH = { UV:10.8, OV:13.2, OC:5.0, OT:70.0 };
+
+// Per-gauge range + status rules
+const GAUGES = {
+  voltage:     {min:9,  max:15, unit:'V',  color:'--v',
+                status:v => (v<TH.UV||v>TH.OV)?'amber':'green',
+                state: v => v<TH.UV?'Undervoltage':v>TH.OV?'Overvoltage':'Nominal'},
+  current:     {min:0,  max:8,  unit:'A',  color:'--i',
+                status:v => v>TH.OC?'red':'green',
+                state: v => v>TH.OC?'Overcurrent':'Normal'},
+  temperature: {min:20, max:90, unit:'°C', color:'--t',
+                status:v => v>TH.OT?'red':v>TH.OT*0.8?'amber':'green',
+                state: v => v>TH.OT?'Over temp':v>TH.OT*0.8?'Elevated':'Normal'},
+};
+const COL = {green:'#8bc34a',amber:'#f4b740',red:'#ef5350'};
+const SIG_COLOR = {voltage:'#42a5f5',current:'#8bc34a',temperature:'#f4b740'};
+const CIRC = 2*Math.PI*40;
+
+function makeChart(id,color){
+  return new Chart(document.getElementById(id),{
+    type:'line',
+    data:{labels:[],datasets:[{data:[],borderColor:color,borderWidth:1.5,
+          backgroundColor:color+'22',fill:true,pointRadius:0,tension:.3}]},
+    options:{responsive:true,maintainAspectRatio:false,animation:false,
+      plugins:{legend:{display:false},tooltip:{enabled:false}},
+      scales:{
+        x:{ticks:{color:'#7a7a7a',maxTicksLimit:6,font:{size:10}},grid:{color:'#2e2e2e'}},
+        y:{ticks:{color:'#7a7a7a',font:{size:10},maxTicksLimit:5},grid:{color:'#2e2e2e'}}
+      }}
+  });
+}
+const charts = {
+  voltage: makeChart('chart-voltage', SIG_COLOR.voltage),
+  current: makeChart('chart-current', SIG_COLOR.current),
+  temperature: makeChart('chart-temperature', SIG_COLOR.temperature),
+};
+
+function updateGauge(sig,value){
+  const g = GAUGES[sig];
+  const frac = Math.max(0,Math.min(1,(value-g.min)/(g.max-g.min)));
+  const arc = document.getElementById('arc-'+sig);
+  arc.style.strokeDasharray = CIRC;
+  arc.style.strokeDashoffset = CIRC*(1-frac);
+  const st = g.status(value);
+  arc.style.stroke = COL[st];
+  document.getElementById('val-'+sig).textContent =
+      sig==='temperature'?value.toFixed(1):value.toFixed(2);
+  const stateEl = document.getElementById('state-'+sig);
+  stateEl.textContent = g.state(value);
+  stateEl.className = 'g-state ' + (st==='green'?'':st);
+}
+
+function render(latest, readings, alerts){
+  if(latest && latest.voltage !== undefined){
+    updateGauge('voltage', latest.voltage);
+    updateGauge('current', latest.current);
+    updateGauge('temperature', latest.temperature);
+    document.getElementById('now-voltage').textContent = latest.voltage.toFixed(2)+' V';
+    document.getElementById('now-current').textContent = latest.current.toFixed(2)+' A';
+    document.getElementById('now-temperature').textContent = latest.temperature.toFixed(1)+' °C';
+  }
+  const labels = readings.map(r => new Date(r.ts*1000).toLocaleTimeString());
+  charts.voltage.data.labels = labels;
+  charts.current.data.labels = labels;
+  charts.temperature.data.labels = labels;
+  charts.voltage.data.datasets[0].data = readings.map(r=>r.voltage);
+  charts.current.data.datasets[0].data = readings.map(r=>r.current);
+  charts.temperature.data.datasets[0].data = readings.map(r=>r.temperature);
+  charts.voltage.update(); charts.current.update(); charts.temperature.update();
+
+  const box = document.getElementById('alerts');
+  if(!alerts.length){ box.innerHTML = '<div class="empty">No alerts logged.</div>'; }
+  else{
+    box.innerHTML = alerts.map(a=>{
+      const warn = (a.kind!=='OVERCURRENT');
+      return `<div class="alert-row ${warn?'warn':''}">
+        <span class="kind">${a.kind}</span>
+        <span class="time num">${new Date(a.ts*1000).toLocaleTimeString()}</span>
+        <span class="msg">${a.message}</span></div>`;
+    }).join('');
+  }
+  document.getElementById('count').textContent = readings.length;
+  document.getElementById('last-update').textContent = new Date().toLocaleTimeString();
+}
+
+function setConn(ok){
+  document.getElementById('dot').className = 'dot' + (ok?'':' bad');
+  document.getElementById('conn').textContent = ok ? 'Live' : 'Disconnected';
+}
+
+/* ---- demo simulator: mirrors simulator.py so the page works with no backend ---- */
+let demo = false, t = 0, temp = 25, overCount = 0;
+const ambient = 25, history = [], alertList = [];
+function gauss(m,s){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();
+  return m+s*Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+function genReading(){
+  const base = 2.5 + 1.5*Math.sin(t/30);
+  let current = base + gauss(0,0.1);
+  if(Math.random()<0.02) current += 3+Math.random()*3;
+  current = Math.max(0,current);
+  const voltage = 12 - 0.15*current + gauss(0,0.05);
+  temp += 0.05*current*current - 0.02*(temp-ambient);
+  t += 1;
+  return {ts: Date.now()/1000, voltage, current, temperature: temp};
+}
+function evalAlerts(r){
+  const out=[];
+  if(r.current>TH.OC){ overCount++; if(overCount>=3)
+      out.push({kind:'OVERCURRENT',message:`Overcurrent ${r.current.toFixed(2)} A sustained - TRIP`}); }
+  else overCount=0;
+  if(r.voltage<TH.UV) out.push({kind:'UNDERVOLTAGE',message:`Undervoltage ${r.voltage.toFixed(2)} V`});
+  else if(r.voltage>TH.OV) out.push({kind:'OVERVOLTAGE',message:`Overvoltage ${r.voltage.toFixed(2)} V`});
+  if(r.temperature>TH.OT) out.push({kind:'OVERTEMP',message:`Over-temperature ${r.temperature.toFixed(1)} C`});
+  for(const a of out){ a.ts=r.ts; alertList.unshift(a); }
+  if(alertList.length>20) alertList.length=20;
+}
+
+async function tick(){
+  if(!demo){
+    try{
+      const latest = await (await fetch('/api/latest',{cache:'no-store'})).json();
+      const readings = await (await fetch('/api/readings',{cache:'no-store'})).json();
+      const alerts = await (await fetch('/api/alerts',{cache:'no-store'})).json();
+      setConn(true);
+      render(latest, readings, alerts);
+      return;
+    }catch(e){
+      demo = true;
+      document.getElementById('demo-badge').style.display = 'block';
+      for(let i=0;i<60;i++){ const r=genReading(); history.push(r); evalAlerts(r); }
+    }
+  }
+  setConn(true);
+  const r = genReading();
+  history.push(r); if(history.length>120) history.shift();
+  evalAlerts(r);
+  render(r, history, alertList);
+}
+
+setInterval(()=>{document.getElementById('clock').textContent = new Date().toLocaleString();},1000);
+document.getElementById('clock').textContent = new Date().toLocaleString();
+tick();
+setInterval(tick, 1000);
+</script>
+</body>
+</html>
