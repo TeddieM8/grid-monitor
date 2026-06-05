@@ -2,6 +2,14 @@
 MQTT Client for ESP32
 
 Publishes sensor readings to MQTT broker.
+
+ESP32 Firmware - NOT YET TESTED ON HARDWARE
+
+This is the planned firmware design. 
+Once hardware is assembled, this will be:
+- Flashed to real ESP32
+- Tested against actual sensors
+- Debugged and optimized
 """
 
 import network
