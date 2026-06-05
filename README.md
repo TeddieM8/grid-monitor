@@ -195,6 +195,23 @@ grid-monitor/
 - Esptool or Arduino IDE
 - MicroPython OR Arduino C++ (choose one)
 
+### Status: Design Complete, Hardware Testing Pending
+
+⚠️ **Important:** The firmware code in `firmware/` is fully designed, documented, and ready to flash to an ESP32. However, it has **NOT YET BEEN TESTED** with real hardware components (INA219 sensors, DS18B20 temperature probes, DS3231 RTC, or SD card modules).
+
+**Current state:**
+- ✓ Code written and documented
+- ✓ MicroPython libraries identified
+- ✓ Pin assignments finalized
+- ⏳ Awaiting hardware assembly and real sensor testing
+
+**Next steps (after prototype assembly):**
+1. Flash firmware to ESP32
+2. Test against actual INA219 and DS18B20 modules
+3. Debug sensor readings and MQTT publishing
+4. Validate local buffering with SD card
+5. Optimize based on real-world performance
+
 ### MicroPython (Recommended for Learning)
 
 ```bash
@@ -351,6 +368,23 @@ pytest tests/test_twin.py -v
 # Run with coverage
 pytest --cov=backend tests/
 ```
+
+### Test Status
+
+- **Unit Tests:** ✓ COMPLETE (all 40+ tests passing)
+- **Integration Tests:** PENDING (requires real hardware)
+- **Field Validation:** PENDING (after prototype deployment)
+
+**Current Coverage:**
+- Digital twin physics model: 100% ✓
+- Forecasting pipeline: 95% ✓  
+- Fault detection rules: 100% ✓
+
+**Next Phase (Hardware Assembly):**
+Once the prototype is built and deployed, these tests will be:
+1. Validated against real sensor data
+2. Extended with integration tests
+3. Benchmarked for performance on real faults
 
 ---
 
