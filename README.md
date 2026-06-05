@@ -132,8 +132,7 @@ grid-monitor/
 │   ├── DIGITAL_TWIN.md            # Twin engine algorithms
 │   ├── FORECASTING.md             # ML models & training
 │   ├── DEPLOYMENT.md              # Docker, cloud, systemd
-│   ├── SHOPPING_LIST.md           # Components & suppliers
-│   └── INTERVIEW_TALKING_POINTS.md # What to say at interview
+│   └── SHOPPING_LIST.md           # Components & suppliers
 │
 └── cad/                           # CAD models (Fusion, AutoCAD)
     ├── enclosure.f3d              # Sensor node housing (Fusion)
