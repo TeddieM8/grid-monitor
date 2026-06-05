@@ -3,6 +3,14 @@ RTC (Real-Time Clock) Functions for DS3231
 
 Maintains accurate time even during power loss.
 Provides timestamps for all readings.
+
+ESP32 Firmware - NOT YET TESTED ON HARDWARE
+
+This is the planned firmware design. 
+Once hardware is assembled, this will be:
+- Flashed to real ESP32
+- Tested against actual sensors
+- Debugged and optimized
 """
 
 import time
